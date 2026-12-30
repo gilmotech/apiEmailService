@@ -5,8 +5,8 @@ spring:
   mail:
     host: smtp.mail.ovh.net
     port: 465
-    username: contact@gilmotech.be
-    password: Gilmo=270188
+    username: ${SMTP_USERNAME}
+    password: ${SMTP_PASSWORD}
     properties:
       mail:
         smtp:
@@ -14,7 +14,7 @@ spring:
           starttls:
             enable: true
             required: true
-    debug: true
+    debug: false
 
   thymeleaf:
     cache: false
@@ -22,13 +22,16 @@ spring:
     encoding: UTF-8
 
 springdoc:
+  api-docs:
+    enabled: false
   swagger-ui:
-    path: /api/docs
+    enabled: false
 
 app:
   mail:
     rate-limit:
-      enabled: false
+      enabled: true
+      max-per-hour: 10
 
   cors:
     allowed-origins:
@@ -42,5 +45,5 @@ server:
 
 logging:
   level:
-    com.gilmotech.emailservice: DEBUG
-    org.springframework.mail: DEBUG
+    com.gilmotech.emailservice: INFO
+    org.springframework.mail: INFO
