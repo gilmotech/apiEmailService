@@ -29,6 +29,11 @@ spring:
 
 # Configuration personnalisée
 app:
+  # Récapitulatif de mise à jour envoyé au client (désactivé si jeton ou destinataire vide)
+  release-notes:
+    token: ${RELEASE_NOTIFY_TOKEN:}
+    to: ${RELEASE_NOTIFY_TO:}
+
   mail:
     rate-limit:
       enabled: true
