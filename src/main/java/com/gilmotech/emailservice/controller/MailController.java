@@ -2,8 +2,10 @@ package com.gilmotech.emailservice.controller;
 
 import com.gilmotech.emailservice.dto.MailRequestDto;
 import com.gilmotech.emailservice.dto.MailResponseDto;
+import com.gilmotech.emailservice.dto.ReleaseNotesRequestDto;
 import com.gilmotech.emailservice.exception.MailSendingException;
 import com.gilmotech.emailservice.service.MailService;
+import com.gilmotech.emailservice.service.ReleaseNotesService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 public class MailController {
 
     private final MailService mailService;
+    private final ReleaseNotesService releaseNotesService;
 
     @PostMapping("/send")
     public ResponseEntity<MailResponseDto> sendMail(
@@ -53,6 +56,34 @@ public class MailController {
                             "Une erreur s'est produite lors de l'envoi",
                             "INTERNAL_ERROR"
                     ));
+        }
+    }
+
+    /**
+     * Récapitulatif de mise à jour envoyé au client (appelé par le workflow de déploiement).
+     * Protégé par le jeton X-Release-Token ; le destinataire est fixé côté serveur.
+     */
+    @PostMapping("/release-notes")
+    public ResponseEntity<MailResponseDto> sendReleaseNotes(
+            @RequestHeader(value = "X-Release-Token", required = false) String token,
+            @Valid @RequestBody ReleaseNotesRequestDto request
+    ) {
+        if (!releaseNotesService.isEnabled()) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(MailResponseDto.error("Fonction désactivée", "RELEASE_NOTES_DISABLED"));
+        }
+        if (!releaseNotesService.isTokenValid(token)) {
+            log.warn("Tentative d'envoi de récapitulatif avec un jeton invalide");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(MailResponseDto.error("Non autorisé", "UNAUTHORIZED"));
+        }
+        try {
+            releaseNotesService.send(request);
+            return ResponseEntity.ok(MailResponseDto.success("Récapitulatif envoyé"));
+        } catch (MailSendingException e) {
+            log.error("Erreur d'envoi du récapitulatif: {}", e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(MailResponseDto.error(e.getMessage(), e.getErrorCode()));
         }
     }
 
