@@ -3,6 +3,8 @@ package com.gilmotech.emailservice.config;
 
 import com.gilmotech.emailservice.dto.MailResponseDto;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import jakarta.servlet.*;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -31,7 +33,10 @@ public class RateLimitingFilter implements Filter {
     private final Map<String, java.util.Queue<LocalDateTime>> requestCounts =
             new ConcurrentHashMap<>();
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    // JavaTimeModule : MailResponseDto contient un LocalDateTime (sans lui, la réponse 429 échoue en 403 vide)
+    private final ObjectMapper objectMapper = new ObjectMapper()
+            .registerModule(new JavaTimeModule())
+            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
 
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
@@ -58,6 +63,7 @@ public class RateLimitingFilter implements Filter {
 
             httpResponse.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
             httpResponse.setContentType(MediaType.APPLICATION_JSON_VALUE);
+            httpResponse.setCharacterEncoding("UTF-8");
 
             MailResponseDto errorResponse = MailResponseDto.error(
                     "Trop de requêtes. Veuillez réessayer plus tard.",
