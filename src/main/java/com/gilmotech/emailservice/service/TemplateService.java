@@ -7,11 +7,16 @@ import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 
 import java.util.Map;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class TemplateService {
+
+    /** Données qui ne doivent jamais apparaître dans la version texte (volumineuses ou internes). */
+    private static final Set<String> TEXT_EXCLUDED_KEYS =
+            Set.of("additionalData", "attachments", "hasAttachments", "attachmentCount");
 
     private final TemplateEngine templateEngine;
 
@@ -39,10 +44,10 @@ public class TemplateService {
      */
     public String generateTextContent(Map<String, Object> variables) {
         StringBuilder text = new StringBuilder();
-        text.append("Nouveau message de contact\n\n");
+        text.append("Assurantis - récapitulatif de la demande\n\n");
 
         variables.forEach((key, value) -> {
-            if (value != null && !key.equals("additionalData")) {
+            if (value != null && !TEXT_EXCLUDED_KEYS.contains(key)) {
                 text.append(capitalize(key)).append(": ").append(value).append("\n");
             }
         });
